@@ -9,6 +9,7 @@ Rentify is a peer-to-peer rental marketplace for household items. Users can list
 - JWT authentication
 - Item listings with image uploads
 - Search, filters, and nearby item discovery
+- Indian state and city autocomplete with manual entry for smaller localities
 - Booking flow with availability checks
 - Socket.IO chat between renter and owner
 - Reviews and ratings
@@ -26,6 +27,11 @@ rentify/
   scripts/       Monorepo helper scripts
   docs/          Schema and API notes
 ```
+
+Location suggestions use the `@vishivish18/india-states-cities` dataset, derived from
+the [countries-states-cities database](https://github.com/dr5hn/countries-states-cities-database)
+by Darshan Gada and contributors under ODbL-1.0. The selector includes states and union
+territories, suggests cities and towns, and permits manual entry for places outside the dataset.
 
 ## Deploy
 

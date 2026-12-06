@@ -4,6 +4,7 @@ import { ImagePlus, Save, Trash2 } from 'lucide-react';
 import { apiRequest, buildImageUrl } from '../lib/api.js';
 import { categories } from '../lib/catalog.js';
 import { useAuth } from '../context/AuthContext.jsx';
+import { IndiaLocationFields } from '../components/IndiaLocationFields.jsx';
 
 const blankForm = {
   title: '',
@@ -312,22 +313,13 @@ export default function AddItemPage() {
               </div>
 
               <div className="grid gap-4 sm:grid-cols-3">
-                <label className="block">
-                  <span className="mb-2 block text-sm font-semibold text-slate-700">City</span>
-                  <input
-                    value={form.city}
-                    onChange={event => updateField('city', event.target.value)}
-                    className="w-full rounded-2xl border border-sand bg-mist px-4 py-3 outline-none"
-                  />
-                </label>
-                <label className="block">
-                  <span className="mb-2 block text-sm font-semibold text-slate-700">State</span>
-                  <input
-                    value={form.state}
-                    onChange={event => updateField('state', event.target.value)}
-                    className="w-full rounded-2xl border border-sand bg-mist px-4 py-3 outline-none"
-                  />
-                </label>
+                <IndiaLocationFields
+                  city={form.city}
+                  state={form.state}
+                  onCityChange={city => updateField('city', city)}
+                  onStateChange={state => updateField('state', state)}
+                  className="sm:col-span-2"
+                />
                 <label className="block">
                   <span className="mb-2 block text-sm font-semibold text-slate-700">Country</span>
                   <input

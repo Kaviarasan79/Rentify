@@ -3,6 +3,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Filter, Search } from 'lucide-react';
 import { apiRequest } from '../lib/api.js';
 import { categories } from '../lib/catalog.js';
+import { IndiaLocationFields } from '../components/IndiaLocationFields.jsx';
 import { ItemCard } from '../components/ItemCard.jsx';
 import { EmptyState } from '../components/EmptyState.jsx';
 import { useAuth } from '../context/AuthContext.jsx';
@@ -11,6 +12,7 @@ const initialFilters = {
   q: '',
   category: '',
   city: '',
+  state: '',
   landmark: '',
   minPrice: '',
   maxPrice: ''
@@ -42,6 +44,7 @@ export default function BrowsePage() {
       q: searchParams.get('q') || '',
       category: searchParams.get('category') || '',
       city: searchParams.get('city') || '',
+      state: searchParams.get('state') || '',
       landmark: searchParams.get('landmark') || '',
       minPrice: searchParams.get('minPrice') || '',
       maxPrice: searchParams.get('maxPrice') || '',
@@ -177,15 +180,12 @@ export default function BrowsePage() {
               </label>
             </div>
 
-            <label className="block">
-              <span className="mb-2 block text-sm font-semibold text-slate-700">City</span>
-              <input
-                value={filters.city}
-                onChange={event => setFilters(prev => ({ ...prev, city: event.target.value }))}
-                placeholder="Mumbai"
-                className="w-full rounded-2xl border border-sand bg-mist px-4 py-3 outline-none"
-              />
-            </label>
+            <IndiaLocationFields
+              city={filters.city}
+              state={filters.state}
+              onCityChange={city => setFilters(prev => ({ ...prev, city }))}
+              onStateChange={state => setFilters(prev => ({ ...prev, state }))}
+            />
 
             <div className="grid gap-4 sm:grid-cols-2">
               <label className="block">

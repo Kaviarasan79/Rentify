@@ -3,6 +3,7 @@ import { Camera, Mail, MapPin, Phone, Save, UserRound } from 'lucide-react';
 import { apiRequest, buildImageUrl } from '../lib/api.js';
 import { useAuth } from '../context/AuthContext.jsx';
 import { formatCurrency, formatLocation, formatRating } from '../lib/format.js';
+import { IndiaLocationFields } from '../components/IndiaLocationFields.jsx';
 import { RatingStars } from '../components/RatingStars.jsx';
 import { EmptyState } from '../components/EmptyState.jsx';
 
@@ -235,22 +236,13 @@ export default function ProfilePage() {
           </div>
 
           <div className="grid gap-4 sm:grid-cols-2">
-            <label className="block">
-              <span className="mb-2 block text-sm font-semibold text-slate-700">City</span>
-              <input
-                value={form.city}
-                onChange={event => setForm(prev => ({ ...prev, city: event.target.value }))}
-                className="w-full rounded-2xl border border-sand bg-mist px-4 py-3 outline-none"
-              />
-            </label>
-            <label className="block">
-              <span className="mb-2 block text-sm font-semibold text-slate-700">State</span>
-              <input
-                value={form.state}
-                onChange={event => setForm(prev => ({ ...prev, state: event.target.value }))}
-                className="w-full rounded-2xl border border-sand bg-mist px-4 py-3 outline-none"
-              />
-            </label>
+            <IndiaLocationFields
+              city={form.city}
+              state={form.state}
+              onCityChange={city => setForm(prev => ({ ...prev, city }))}
+              onStateChange={state => setForm(prev => ({ ...prev, state }))}
+              className="sm:col-span-2"
+            />
             <label className="block">
               <span className="mb-2 block text-sm font-semibold text-slate-700">Country</span>
               <input

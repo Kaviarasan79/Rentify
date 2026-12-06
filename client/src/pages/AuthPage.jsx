@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { ArrowRight, Mail, Lock, UserRound, MapPin } from 'lucide-react';
+import { ArrowRight, Mail, Lock, UserRound } from 'lucide-react';
 import { useAuth } from '../context/AuthContext.jsx';
+import { IndiaLocationFields } from '../components/IndiaLocationFields.jsx';
 
 export default function AuthPage({ mode = 'login' }) {
   const { login, register } = useAuth();
@@ -155,27 +156,13 @@ export default function AuthPage({ mode = 'login' }) {
 
             {!isLogin ? (
               <div className="grid gap-4 sm:grid-cols-2">
-                <label className="block">
-                  <span className="mb-2 block text-sm font-semibold text-slate-700">City</span>
-                  <div className="flex items-center gap-3 rounded-2xl border border-sand bg-mist px-4 py-3">
-                    <MapPin className="h-5 w-5 text-slate-400" />
-                    <input
-                      value={form.city}
-                      onChange={event => setForm(prev => ({ ...prev, city: event.target.value }))}
-                      placeholder="Mumbai"
-                      className="w-full bg-transparent outline-none"
-                    />
-                  </div>
-                </label>
-                <label className="block">
-                  <span className="mb-2 block text-sm font-semibold text-slate-700">State</span>
-                  <input
-                    value={form.state}
-                    onChange={event => setForm(prev => ({ ...prev, state: event.target.value }))}
-                    placeholder="Maharashtra"
-                    className="w-full rounded-2xl border border-sand bg-mist px-4 py-3 outline-none"
-                  />
-                </label>
+                <IndiaLocationFields
+                  city={form.city}
+                  state={form.state}
+                  onCityChange={city => setForm(prev => ({ ...prev, city }))}
+                  onStateChange={state => setForm(prev => ({ ...prev, state }))}
+                  className="sm:col-span-2"
+                />
                 <label className="block">
                   <span className="mb-2 block text-sm font-semibold text-slate-700">Country</span>
                   <input

@@ -3,6 +3,7 @@ import { useNavigate, useParams } from 'react-router-dom';
 import { CheckCircle2, CreditCard, CalendarDays, Truck, MessageSquare } from 'lucide-react';
 import { apiRequest, buildImageUrl } from '../lib/api.js';
 import { formatCurrency, formatDateRange } from '../lib/format.js';
+import { IndiaLocationFields } from '../components/IndiaLocationFields.jsx';
 import { EmptyState } from '../components/EmptyState.jsx';
 
 function calculateDays(startDate, endDate) {
@@ -415,24 +416,14 @@ export default function BookingPage() {
                   className="w-full rounded-2xl border border-sand bg-mist px-4 py-3 outline-none"
                 />
               </label>
-              <label className="block">
-                <span className="mb-2 block text-sm font-semibold text-slate-700">City</span>
-                <input
-                  value={deliveryAddress.city}
-                  onChange={event => setDeliveryAddress(current => ({ ...current, city: event.target.value }))}
-                  required
-                  className="w-full rounded-2xl border border-sand bg-mist px-4 py-3 outline-none"
-                />
-              </label>
-              <label className="block">
-                <span className="mb-2 block text-sm font-semibold text-slate-700">State</span>
-                <input
-                  value={deliveryAddress.state}
-                  onChange={event => setDeliveryAddress(current => ({ ...current, state: event.target.value }))}
-                  required
-                  className="w-full rounded-2xl border border-sand bg-mist px-4 py-3 outline-none"
-                />
-              </label>
+              <IndiaLocationFields
+                city={deliveryAddress.city}
+                state={deliveryAddress.state}
+                onCityChange={city => setDeliveryAddress(current => ({ ...current, city }))}
+                onStateChange={state => setDeliveryAddress(current => ({ ...current, state }))}
+                required
+                className="sm:col-span-2"
+              />
             </div>
           ) : null}
 
