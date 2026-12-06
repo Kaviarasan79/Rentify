@@ -1,125 +1,171 @@
-# 🏠 Rentify – Smart Rental Marketplace
+# Rentify
 
-Rentify is a web-based rental marketplace that allows users to rent out their unused products and earn money, while others can rent products at affordable prices. It provides a simple platform for listing, browsing, booking, and managing rental products.
+Rentify is a peer-to-peer rental marketplace for household items. Users can list tools, electronics, appliances, furniture, and more so others can rent them for short periods instead of buying new gear.
 
-## 🚀 Features
+## What is included
 
-- **User Authentication:** Secure user registration and login.
-- **Product Listing:** Users can add and manage products for rent.
-- **Browse Products:** Explore products with category-based filtering.
-- **Booking Management:** Book products and track rental status.
-- **Real-Time Chat:** Communicate directly between renters and owners.
-- **Notifications:** Receive updates about bookings and activities.
-- **Reviews & Ratings:** Share feedback and rate rental experiences.
-- **Favorites:** Save products for future reference.
-- **Admin Dashboard:** Manage users, products, and bookings.
+- React + Tailwind frontend
+- Express + MongoDB backend
+- JWT authentication
+- Item listings with image uploads
+- Search, filters, and nearby item discovery
+- Booking flow with availability checks
+- Socket.IO chat between renter and owner
+- Reviews and ratings
+- Favorites / wishlist
+- Notifications
+- Admin dashboard
+- Razorpay payment flow for Indian payment methods
 
-## 🛠️ Tech Stack
-
-**Frontend**
-- React.js
-- Vite
-- Tailwind CSS
-
-**Backend**
-- Node.js
-- Express.js
-
-**Database**
-- MongoDB
-
-**Other Technologies**
-- Socket.IO
-- JWT Authentication
-- REST API
-
-## 📂 Project Structure
+## Folder structure
 
 ```text
-Rentify/
-│
-├── client/
-│   ├── src/
-│   │   ├── components/
-│   │   ├── context/
-│   │   ├── lib/
-│   │   └── pages/
-│   └── package.json
-│
-├── server/
-│   ├── src/
-│   │   ├── config/
-│   │   ├── controllers/
-│   │   ├── middleware/
-│   │   ├── models/
-│   │   ├── routes/
-│   │   └── utils/
-│   └── package.json
-│
-├── docs/
-├── scripts/
-├── package.json
-└── README.md
+rentify/
+  client/        React app
+  server/        Express API and socket server
+  scripts/       Monorepo helper scripts
+  docs/          Schema and API notes
 ```
 
-## ⚙️ Installation & Setup
+## Run locally
 
-### 1. Clone the Repository
+1. Install dependencies at the repo root:
+
+   ```bash
+   npm install
+   ```
+
+2. Create environment files:
+
+   - `server/.env`
+   - `client/.env`
+
+3. Start MongoDB, then seed demo data:
+
+   ```bash
+   npm run seed
+   ```
+
+4. Start both apps in development:
+
+   ```bash
+   npm run dev
+   ```
+
+   If you prefer separate terminals, use:
+
+   ```bash
+   npm run dev:server
+   npm run dev:client
+   ```
+
+## Environment variables
+
+### `server/.env`
 
 ```bash
-git clone https://github.com/Kaviarasan79/Rentify.git
-```
-
-### 2. Navigate to the Project
-
-```bash
-cd Rentify
-```
-
-### 3. Install Dependencies
-
-```bash
-npm install
-```
-
-### 4. Configure Environment Variables
-
-Create the required `.env` files for the backend and configure:
-
-```env
 PORT=5000
-MONGO_URI=your_mongodb_connection_string
-JWT_SECRET=your_secret_key
+MONGODB_URI=mongodb://127.0.0.1:27017/rentify
+JWT_SECRET=super-secret-key
+CLIENT_URL=http://localhost:5173
+RAZORPAY_KEY_ID=
+RAZORPAY_KEY_SECRET=
+PLATFORM_FEE_PERCENT=8
+AUTO_APPROVE_LISTINGS=false
+DELHIVERY_TOKEN=
+DELHIVERY_API_BASE_URL=https://track.delhivery.com
+DELHIVERY_WAREHOUSE_NAME=Rentify
 ```
 
-Add other environment variables required by the application.
+Razorpay supports Indian payment methods including UPI. Add test or live API keys from your
+Razorpay Dashboard to enable checkout. Local development uses a mock payment flow when no
+Razorpay keys are configured. Payment gateways may have no setup fee but typically charge
+transaction fees; check Razorpay's current pricing before going live.
 
-### 5. Run the Application
+### `client/.env`
 
 ```bash
-npm run dev
+VITE_API_URL=http://localhost:5000/api
+VITE_SOCKET_URL=http://localhost:5000
 ```
 
-Refer to the project scripts and configuration for the exact development commands.
+## API routes
 
-## 🎯 Project Objective
+### Auth
 
-The main objective of Rentify is to make product renting easier and more accessible by connecting product owners with people who need products temporarily. It helps users make better use of unused products through a convenient online platform.
+- `POST /api/auth/register`
+- `POST /api/auth/login`
+- `GET /api/auth/me`
 
-## 🔮 Future Enhancements
+### Users
 
-- AI-based product recommendations.
-- Smart rental price prediction.
-- Advanced search and filtering.
-- Improved payment integration.
-- Location-based product discovery.
+- `GET /api/users/:id`
+- `PATCH /api/users/me`
+- `GET /api/users/me/favorites`
 
-## 👨‍💻 Developed By
+### Items
 
-**Kaviarasan**
+- `GET /api/items`
+- `GET /api/items/featured`
+- `GET /api/items/recommendations`
+- `GET /api/items/:id`
+- `GET /api/items/:id/bookings`
+- `GET /api/items/:id/reviews`
+- `POST /api/items`
+- `PATCH /api/items/:id`
+- `DELETE /api/items/:id`
+- `PATCH /api/items/:id/favorite`
+- `DELETE /api/items/:id/favorite`
 
-B.Tech / B.E. Information Technology
+### Bookings
 
-## 📄 License
+- `POST /api/bookings`
+- `GET /api/bookings/me`
+- `GET /api/bookings/owner`
+- `GET /api/bookings/:id`
+- `PATCH /api/bookings/:id/status`
+- `POST /api/bookings/:id/cancel`
 
-This project is developed for educational and academic purposes.
+### Chat
+
+- `GET /api/chat/threads`
+- `GET /api/chat/threads/:bookingId/messages`
+- `POST /api/chat/threads/:bookingId/messages`
+
+### Payments
+
+- `POST /api/payments/create-intent`
+- `POST /api/payments/confirm`
+
+### Reviews
+
+- `POST /api/reviews`
+- `GET /api/reviews/item/:itemId`
+- `GET /api/reviews/user/:userId`
+
+### Notifications
+
+- `GET /api/notifications`
+- `PATCH /api/notifications/:id/read`
+- `PATCH /api/notifications/read-all`
+
+### Dashboard
+
+- `GET /api/dashboard/me`
+
+### Admin
+
+- `GET /api/admin/stats`
+- `GET /api/admin/users`
+- `PATCH /api/admin/users/:id`
+- `GET /api/admin/listings`
+- `PATCH /api/admin/listings/:id/approval`
+- `GET /api/admin/transactions`
+
+## Sample database schema
+
+See [`docs/database-schema.md`](docs/database-schema.md) for a field-by-field schema summary.
+
+## Demo accounts
+
+The seed script creates sample users and items so the app has content immediately after setup. See `server/src/scripts/seed.js` for the exact values.

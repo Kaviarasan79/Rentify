@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { Filter, LocateFixed, Search } from 'lucide-react';
+import { Filter, Search } from 'lucide-react';
 import { apiRequest } from '../lib/api.js';
 import { categories } from '../lib/catalog.js';
 import { ItemCard } from '../components/ItemCard.jsx';
@@ -11,11 +11,9 @@ const initialFilters = {
   q: '',
   category: '',
   city: '',
+  landmark: '',
   minPrice: '',
-  maxPrice: '',
-  lat: '',
-  lng: '',
-  radius: '30'
+  maxPrice: ''
 };
 
 function buildQuery(filters) {
@@ -44,11 +42,10 @@ export default function BrowsePage() {
       q: searchParams.get('q') || '',
       category: searchParams.get('category') || '',
       city: searchParams.get('city') || '',
+      landmark: searchParams.get('landmark') || '',
       minPrice: searchParams.get('minPrice') || '',
       maxPrice: searchParams.get('maxPrice') || '',
-      lat: searchParams.get('lat') || '',
-      lng: searchParams.get('lng') || '',
-      radius: searchParams.get('radius') || '30'
+      radius: searchParams.get('radius') || ''
     }),
     [searchParams]
   );
@@ -113,29 +110,6 @@ export default function BrowsePage() {
   function submitFilters(event) {
     event.preventDefault();
     setAppliedFilters(filters);
-  }
-
-  function useCurrentLocation() {
-    if (!navigator.geolocation) {
-      setError('Geolocation is not available in this browser.');
-      return;
-    }
-
-    navigator.geolocation.getCurrentPosition(
-      position => {
-        const next = {
-          ...filters,
-          lat: position.coords.latitude.toFixed(6),
-          lng: position.coords.longitude.toFixed(6),
-          radius: '20'
-        };
-        setFilters(next);
-        setAppliedFilters(next);
-      },
-      () => {
-        setError('We could not access your location.');
-      }
-    );
   }
 
   const activeCategory = useMemo(() => filters.category || 'All', [filters.category]);
@@ -208,36 +182,18 @@ export default function BrowsePage() {
               <input
                 value={filters.city}
                 onChange={event => setFilters(prev => ({ ...prev, city: event.target.value }))}
-                placeholder="San Francisco"
+                placeholder="Mumbai"
                 className="w-full rounded-2xl border border-sand bg-mist px-4 py-3 outline-none"
               />
             </label>
 
-            <div className="grid gap-4 sm:grid-cols-3">
+            <div className="grid gap-4 sm:grid-cols-2">
               <label className="block">
-                <span className="mb-2 block text-sm font-semibold text-slate-700">Latitude</span>
+                <span className="mb-2 block text-sm font-semibold text-slate-700">Landmark</span>
                 <input
-                  value={filters.lat}
-                  onChange={event => setFilters(prev => ({ ...prev, lat: event.target.value }))}
-                  placeholder="37.77"
-                  className="w-full rounded-2xl border border-sand bg-mist px-4 py-3 outline-none"
-                />
-              </label>
-              <label className="block">
-                <span className="mb-2 block text-sm font-semibold text-slate-700">Longitude</span>
-                <input
-                  value={filters.lng}
-                  onChange={event => setFilters(prev => ({ ...prev, lng: event.target.value }))}
-                  placeholder="-122.42"
-                  className="w-full rounded-2xl border border-sand bg-mist px-4 py-3 outline-none"
-                />
-              </label>
-              <label className="block">
-                <span className="mb-2 block text-sm font-semibold text-slate-700">Radius km</span>
-                <input
-                  type="number"
-                  value={filters.radius}
-                  onChange={event => setFilters(prev => ({ ...prev, radius: event.target.value }))}
+                  value={filters.landmark}
+                  onChange={event => setFilters(prev => ({ ...prev, landmark: event.target.value }))}
+                  placeholder="Near Bandra station"
                   className="w-full rounded-2xl border border-sand bg-mist px-4 py-3 outline-none"
                 />
               </label>
@@ -250,14 +206,6 @@ export default function BrowsePage() {
               >
                 <Filter className="h-4 w-4" />
                 Apply filters
-              </button>
-              <button
-                type="button"
-                onClick={useCurrentLocation}
-                className="inline-flex flex-1 items-center justify-center gap-2 rounded-2xl border border-sand bg-white px-5 py-3 text-sm font-semibold text-slate-700"
-              >
-                <LocateFixed className="h-4 w-4" />
-                Use my location
               </button>
             </div>
           </form>

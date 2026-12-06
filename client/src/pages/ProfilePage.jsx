@@ -23,8 +23,7 @@ export default function ProfilePage() {
     state: '',
     country: '',
     address: '',
-    lat: '',
-    lng: ''
+    landmark: ''
   });
 
   useEffect(() => {
@@ -47,14 +46,13 @@ export default function ProfilePage() {
           name: current.name || '',
           bio: current.bio || '',
           avatar: current.avatar || '',
-          phone: current.contact?.phone || '',
-          whatsapp: current.contact?.whatsapp || '',
+          phone: current.contact?.phone || '+91 ',
+          whatsapp: current.contact?.whatsapp || '+91 ',
           city: current.location?.city || '',
           state: current.location?.state || '',
-          country: current.location?.country || '',
+          country: 'India',
           address: current.location?.address || '',
-          lat: current.location?.lat ?? '',
-          lng: current.location?.lng ?? ''
+          landmark: current.location?.landmark || ''
         });
       } catch (err) {
         if (active) {
@@ -95,8 +93,7 @@ export default function ProfilePage() {
           state: form.state,
           country: form.country,
           address: form.address,
-          lat: form.lat,
-          lng: form.lng
+          landmark: form.landmark
         }
       });
       setProfile(current => ({ ...current, ...updated }));
@@ -258,8 +255,8 @@ export default function ProfilePage() {
               <span className="mb-2 block text-sm font-semibold text-slate-700">Country</span>
               <input
                 value={form.country}
-                onChange={event => setForm(prev => ({ ...prev, country: event.target.value }))}
-                className="w-full rounded-2xl border border-sand bg-mist px-4 py-3 outline-none"
+                readOnly
+                className="w-full rounded-2xl border border-sand bg-slate-100 px-4 py-3 text-slate-600 outline-none"
               />
             </label>
             <label className="block">
@@ -272,24 +269,15 @@ export default function ProfilePage() {
             </label>
           </div>
 
-          <div className="grid gap-4 sm:grid-cols-2">
-            <label className="block">
-              <span className="mb-2 block text-sm font-semibold text-slate-700">Latitude</span>
-              <input
-                value={form.lat}
-                onChange={event => setForm(prev => ({ ...prev, lat: event.target.value }))}
-                className="w-full rounded-2xl border border-sand bg-mist px-4 py-3 outline-none"
-              />
-            </label>
-            <label className="block">
-              <span className="mb-2 block text-sm font-semibold text-slate-700">Longitude</span>
-              <input
-                value={form.lng}
-                onChange={event => setForm(prev => ({ ...prev, lng: event.target.value }))}
-                className="w-full rounded-2xl border border-sand bg-mist px-4 py-3 outline-none"
-              />
-            </label>
-          </div>
+          <label className="block">
+            <span className="mb-2 block text-sm font-semibold text-slate-700">Landmark</span>
+            <input
+              value={form.landmark}
+              onChange={event => setForm(prev => ({ ...prev, landmark: event.target.value }))}
+              placeholder="Near Bandra railway station"
+              className="w-full rounded-2xl border border-sand bg-mist px-4 py-3 outline-none"
+            />
+          </label>
 
           {error ? (
             <div className="rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">

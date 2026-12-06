@@ -6,7 +6,6 @@ import { Review } from '../models/Review.js';
 import { User } from '../models/User.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
 import { AppError } from '../utils/errors.js';
-import { distanceKm } from '../utils/geo.js';
 import {
   normalizeImages,
   normalizeLocation,
@@ -17,14 +16,6 @@ import {
 } from '../utils/format.js';
 import { isRangeOverlapping, parseDate, calculateBookingDays } from '../utils/dates.js';
 import { createNotification } from '../utils/notifications.js';
-
-function itemFilterDistance(item, lat, lng, radius) {
-  if (item?.location?.lat == null || item?.location?.lng == null) {
-    return false;
-  }
-
-  return distanceKm(lat, lng, item.location.lat, item.location.lng) <= radius;
-}
 
 function isItemAvailable(item, startDate, endDate) {
   if (item.availability?.startDate && startDate < item.availability.startDate) {
@@ -68,11 +59,9 @@ export const listItems = asyncHandler(async (req, res) => {
     category,
     city,
     state,
+    landmark,
     minPrice,
     maxPrice,
-    lat,
-    lng,
-    radius = 30,
     page = 1,
     limit = 12,
     featured
@@ -92,6 +81,13 @@ export const listItems = asyncHandler(async (req, res) => {
 
   if (state) {
     query['location.state'] = new RegExp(state, 'i');
+  }
+
+  if (landmark) {
+    query.$or = [
+      { 'location.landmark': new RegExp(landmark, 'i') },
+      { 'location.address': new RegExp(landmark, 'i') }
+    ];
   }
 
   if (featured === 'true') {
@@ -117,13 +113,6 @@ export const listItems = asyncHandler(async (req, res) => {
     const min = minPrice ? toNumber(minPrice, 0) : 0;
     const max = maxPrice ? toNumber(maxPrice, Number.MAX_SAFE_INTEGER) : Number.MAX_SAFE_INTEGER;
     filtered = filtered.filter(item => item.pricePerDay >= min && item.pricePerDay <= max);
-  }
-
-  if (lat != null && lng != null) {
-    const latNum = toNumber(lat, null);
-    const lngNum = toNumber(lng, null);
-    const radiusNum = toNumber(radius, 30);
-    filtered = filtered.filter(item => itemFilterDistance(item, latNum, lngNum, radiusNum));
   }
 
   if (req.query.availabilityStart && req.query.availabilityEnd) {
@@ -184,10 +173,6 @@ export const getRecommendedItems = asyncHandler(async (req, res) => {
     .lean();
 
   const bookedCategories = new Set(bookings.map(booking => booking.item?.category).filter(Boolean));
-  const nearbyCoords = user?.location?.lat != null && user?.location?.lng != null
-    ? { lat: user.location.lat, lng: user.location.lng }
-    : null;
-
   const candidates = await Item.find({
     status: 'approved',
     owner: { $ne: req.user._id }
@@ -205,10 +190,9 @@ export const getRecommendedItems = asyncHandler(async (req, res) => {
       score += Math.min(Number(item.ratingCount || 0) / 5, 2);
 
       if (
-        nearbyCoords &&
-        item.location?.lat != null &&
-        item.location?.lng != null &&
-        distanceKm(nearbyCoords.lat, nearbyCoords.lng, item.location.lat, item.location.lng) < 40
+        user?.location?.city &&
+        item.location?.city &&
+        user.location.city.toLowerCase() === item.location.city.toLowerCase()
       ) {
         score += 2;
       }
@@ -324,12 +308,15 @@ export const createItem = asyncHandler(async (req, res) => {
     category: category.trim(),
     pricePerDay: toNumber(pricePerDay, 0),
     deposit: toNumber(deposit, 0),
+    quantity: Math.max(1, toNumber(req.body.quantity, 1)),
     condition: condition.trim(),
     images,
     location,
     availability: {
       startDate: availability.startDate ? new Date(availability.startDate) : null,
-      endDate: availability.endDate ? new Date(availability.endDate) : null
+      endDate: availability.endDate ? new Date(availability.endDate) : null,
+      startTime: availability.startTime || '',
+      endTime: availability.endTime || ''
     },
     blockedDates: Array.isArray(blockedDates)
       ? blockedDates
@@ -362,12 +349,16 @@ export const updateItem = asyncHandler(async (req, res) => {
     throw new AppError('You do not have permission to update this item', 403);
   }
 
-  const allowedFields = ['title', 'description', 'category', 'pricePerDay', 'deposit', 'condition'];
+  const allowedFields = ['title', 'description', 'category', 'pricePerDay', 'deposit', 'quantity', 'condition'];
   allowedFields.forEach(field => {
     if (req.body[field] !== undefined) {
-      item[field] = field === 'pricePerDay' || field === 'deposit' ? toNumber(req.body[field], item[field]) : req.body[field];
+      item[field] =
+        ['pricePerDay', 'deposit', 'quantity'].includes(field)
+          ? toNumber(req.body[field], item[field])
+          : req.body[field];
     }
   });
+  item.quantity = Math.max(1, item.quantity);
 
   if (req.body.location) {
     item.location = normalizeLocation(parseJsonField(req.body.location, {}));
@@ -379,7 +370,9 @@ export const updateItem = asyncHandler(async (req, res) => {
     const availability = parseJsonField(req.body.availability, {});
     item.availability = {
       startDate: availability.startDate ? new Date(availability.startDate) : null,
-      endDate: availability.endDate ? new Date(availability.endDate) : null
+      endDate: availability.endDate ? new Date(availability.endDate) : null,
+      startTime: availability.startTime || '',
+      endTime: availability.endTime || ''
     };
   }
 
@@ -488,22 +481,21 @@ export const removeFavorite = asyncHandler(async (req, res) => {
 });
 
 export const listNearbyItems = asyncHandler(async (req, res) => {
-  const { lat, lng, radius = 30 } = req.query;
-  if (lat == null || lng == null) {
-    throw new AppError('Latitude and longitude are required', 400);
+  const { city, landmark } = req.query;
+  const query = { status: 'approved' };
+
+  if (city) {
+    query['location.city'] = new RegExp(city, 'i');
+  }
+  if (landmark) {
+    query.$or = [
+      { 'location.landmark': new RegExp(landmark, 'i') },
+      { 'location.address': new RegExp(landmark, 'i') }
+    ];
   }
 
-  const latNum = toNumber(lat, null);
-  const lngNum = toNumber(lng, null);
-  const radiusNum = toNumber(radius, 30);
-
-  const items = await Item.find({ status: 'approved' })
+  const items = await Item.find(query)
     .populate('owner', 'name avatar location ratingAverage ratingCount')
     .lean();
-
-  const nearby = items
-    .filter(item => itemFilterDistance(item, latNum, lngNum, radiusNum))
-    .map(item => sanitizeItem(item));
-
-  res.json({ items: nearby });
+  res.json({ items: items.map(item => sanitizeItem(item)) });
 });

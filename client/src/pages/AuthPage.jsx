@@ -13,8 +13,9 @@ export default function AuthPage({ mode = 'login' }) {
     password: '',
     city: '',
     state: '',
-    country: 'USA',
-    phone: ''
+    country: 'India',
+    landmark: '',
+    phone: '+91 '
   });
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
@@ -38,7 +39,8 @@ export default function AuthPage({ mode = 'login' }) {
           location: {
             city: form.city,
             state: form.state,
-            country: form.country
+            country: form.country,
+            landmark: form.landmark
           },
           contact: {
             phone: form.phone
@@ -160,7 +162,7 @@ export default function AuthPage({ mode = 'login' }) {
                     <input
                       value={form.city}
                       onChange={event => setForm(prev => ({ ...prev, city: event.target.value }))}
-                      placeholder="San Francisco"
+                      placeholder="Mumbai"
                       className="w-full bg-transparent outline-none"
                     />
                   </div>
@@ -170,7 +172,7 @@ export default function AuthPage({ mode = 'login' }) {
                   <input
                     value={form.state}
                     onChange={event => setForm(prev => ({ ...prev, state: event.target.value }))}
-                    placeholder="CA"
+                    placeholder="Maharashtra"
                     className="w-full rounded-2xl border border-sand bg-mist px-4 py-3 outline-none"
                   />
                 </label>
@@ -178,9 +180,8 @@ export default function AuthPage({ mode = 'login' }) {
                   <span className="mb-2 block text-sm font-semibold text-slate-700">Country</span>
                   <input
                     value={form.country}
-                    onChange={event => setForm(prev => ({ ...prev, country: event.target.value }))}
-                    placeholder="USA"
-                    className="w-full rounded-2xl border border-sand bg-mist px-4 py-3 outline-none"
+                    readOnly
+                    className="w-full rounded-2xl border border-sand bg-slate-100 px-4 py-3 text-slate-600 outline-none"
                   />
                 </label>
                 <label className="block">
@@ -188,7 +189,16 @@ export default function AuthPage({ mode = 'login' }) {
                   <input
                     value={form.phone}
                     onChange={event => setForm(prev => ({ ...prev, phone: event.target.value }))}
-                    placeholder="+1 555 123 4567"
+                    placeholder="+91 98765 43210"
+                    className="w-full rounded-2xl border border-sand bg-mist px-4 py-3 outline-none"
+                  />
+                </label>
+                <label className="block sm:col-span-2">
+                  <span className="mb-2 block text-sm font-semibold text-slate-700">Landmark</span>
+                  <input
+                    value={form.landmark}
+                    onChange={event => setForm(prev => ({ ...prev, landmark: event.target.value }))}
+                    placeholder="Near Bandra railway station"
                     className="w-full rounded-2xl border border-sand bg-mist px-4 py-3 outline-none"
                   />
                 </label>

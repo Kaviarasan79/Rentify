@@ -14,8 +14,7 @@ This project uses MongoDB with Mongoose models.
 - `location.state` - string
 - `location.country` - string
 - `location.address` - string
-- `location.lat` - number
-- `location.lng` - number
+- `location.landmark` - string
 - `contact.phone` - string
 - `contact.whatsapp` - string
 - `walletBalance` - number
@@ -30,6 +29,9 @@ This project uses MongoDB with Mongoose models.
 - `category` - string
 - `pricePerDay` - number
 - `deposit` - number
+- `quantity` - available inventory count
+- `availability.startTime` - string (for example `09:00`)
+- `availability.endTime` - string (for example `18:00`)
 - `condition` - string
 - `status` - `draft | pending | approved | rejected | archived`
 - `images[]` - URL + public file id
@@ -51,6 +53,14 @@ This project uses MongoDB with Mongoose models.
 - `startDate` - date
 - `endDate` - date
 - `days` - number
+- `quantity` - number of units booked
+- `promoCode` - string
+- `discountAmount` - number
+- `deliveryFee` - number
+- `pickupAddress.*` - pickup name, phone, address, PIN code, city, and state
+- `deliveryAddress.*` - recipient name, phone, address, PIN code, city, and state
+- `shipment.awb` - external courier waybill
+- `shipment.status` - courier or rider status
 - `subtotal` - number
 - `platformFee` - number
 - `ownerPayout` - number
@@ -100,5 +110,5 @@ This project uses MongoDB with Mongoose models.
 - `amount` - number
 - `platformFee` - number
 - `ownerPayout` - number
-- `provider` - `stripe | mock`
+- `provider` - `razorpay | mock`
 - `status` - `initiated | succeeded | failed | refunded`

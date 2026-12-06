@@ -11,15 +11,17 @@ const blankForm = {
   category: '',
   pricePerDay: '',
   deposit: '',
+  quantity: '1',
   condition: 'Good',
   city: '',
   state: '',
-  country: 'USA',
+  country: 'India',
   address: '',
-  lat: '',
-  lng: '',
+  landmark: '',
   availabilityStartDate: '',
   availabilityEndDate: '',
+  availabilityStartTime: '09:00',
+  availabilityEndTime: '18:00',
   tags: '',
   isFeatured: false
 };
@@ -57,19 +59,21 @@ export default function AddItemPage() {
           category: item.category || '',
           pricePerDay: item.pricePerDay || '',
           deposit: item.deposit || '',
+          quantity: item.quantity ?? 1,
           condition: item.condition || 'Good',
           city: item.location?.city || '',
           state: item.location?.state || '',
-          country: item.location?.country || 'USA',
+          country: 'India',
           address: item.location?.address || '',
-          lat: item.location?.lat ?? '',
-          lng: item.location?.lng ?? '',
+          landmark: item.location?.landmark || '',
           availabilityStartDate: item.availability?.startDate
             ? new Date(item.availability.startDate).toISOString().slice(0, 10)
             : '',
           availabilityEndDate: item.availability?.endDate
             ? new Date(item.availability.endDate).toISOString().slice(0, 10)
             : '',
+          availabilityStartTime: item.availability?.startTime || '09:00',
+          availabilityEndTime: item.availability?.endTime || '18:00',
           tags: Array.isArray(item.tags) ? item.tags.join(', ') : '',
           isFeatured: Boolean(item.isFeatured)
         });
@@ -118,6 +122,7 @@ export default function AddItemPage() {
         category: form.category,
         pricePerDay: form.pricePerDay,
         deposit: form.deposit,
+        quantity: form.quantity,
         condition: form.condition,
         tags: form.tags,
         isFeatured: String(form.isFeatured),
@@ -126,12 +131,13 @@ export default function AddItemPage() {
           state: form.state,
           country: form.country,
           address: form.address,
-          lat: form.lat,
-          lng: form.lng
+          landmark: form.landmark
         }),
         availability: JSON.stringify({
           startDate: form.availabilityStartDate,
-          endDate: form.availabilityEndDate
+          endDate: form.availabilityEndDate,
+          startTime: form.availabilityStartTime,
+          endTime: form.availabilityEndTime
         }),
         existingImages: JSON.stringify(existingImages)
       }).forEach(([key, value]) => payload.append(key, value));
@@ -241,6 +247,17 @@ export default function AddItemPage() {
                     className="w-full rounded-2xl border border-sand bg-mist px-4 py-3 outline-none"
                   />
                 </label>
+                <label className="block">
+                  <span className="mb-2 block text-sm font-semibold text-slate-700">Available quantity</span>
+                  <input
+                    type="number"
+                    min="1"
+                    required
+                    value={form.quantity}
+                    onChange={event => updateField('quantity', event.target.value)}
+                    className="w-full rounded-2xl border border-sand bg-mist px-4 py-3 outline-none"
+                  />
+                </label>
                 <label className="block sm:col-span-2">
                   <span className="mb-2 block text-sm font-semibold text-slate-700">Tags</span>
                   <input
@@ -274,6 +291,24 @@ export default function AddItemPage() {
                     className="w-full rounded-2xl border border-sand bg-mist px-4 py-3 outline-none"
                   />
                 </label>
+                <label className="block">
+                  <span className="mb-2 block text-sm font-semibold text-slate-700">Available from</span>
+                  <input
+                    type="time"
+                    value={form.availabilityStartTime}
+                    onChange={event => updateField('availabilityStartTime', event.target.value)}
+                    className="w-full rounded-2xl border border-sand bg-mist px-4 py-3 outline-none"
+                  />
+                </label>
+                <label className="block">
+                  <span className="mb-2 block text-sm font-semibold text-slate-700">Available until</span>
+                  <input
+                    type="time"
+                    value={form.availabilityEndTime}
+                    onChange={event => updateField('availabilityEndTime', event.target.value)}
+                    className="w-full rounded-2xl border border-sand bg-mist px-4 py-3 outline-none"
+                  />
+                </label>
               </div>
 
               <div className="grid gap-4 sm:grid-cols-3">
@@ -297,8 +332,8 @@ export default function AddItemPage() {
                   <span className="mb-2 block text-sm font-semibold text-slate-700">Country</span>
                   <input
                     value={form.country}
-                    onChange={event => updateField('country', event.target.value)}
-                    className="w-full rounded-2xl border border-sand bg-mist px-4 py-3 outline-none"
+                    readOnly
+                    className="w-full rounded-2xl border border-sand bg-slate-100 px-4 py-3 text-slate-600 outline-none"
                   />
                 </label>
                 <label className="block sm:col-span-3">
@@ -309,19 +344,12 @@ export default function AddItemPage() {
                     className="w-full rounded-2xl border border-sand bg-mist px-4 py-3 outline-none"
                   />
                 </label>
-                <label className="block">
-                  <span className="mb-2 block text-sm font-semibold text-slate-700">Latitude</span>
+                <label className="block sm:col-span-3">
+                  <span className="mb-2 block text-sm font-semibold text-slate-700">Landmark</span>
                   <input
-                    value={form.lat}
-                    onChange={event => updateField('lat', event.target.value)}
-                    className="w-full rounded-2xl border border-sand bg-mist px-4 py-3 outline-none"
-                  />
-                </label>
-                <label className="block">
-                  <span className="mb-2 block text-sm font-semibold text-slate-700">Longitude</span>
-                  <input
-                    value={form.lng}
-                    onChange={event => updateField('lng', event.target.value)}
+                    value={form.landmark}
+                    onChange={event => updateField('landmark', event.target.value)}
+                    placeholder="Near Bandra railway station"
                     className="w-full rounded-2xl border border-sand bg-mist px-4 py-3 outline-none"
                   />
                 </label>

@@ -15,6 +15,18 @@ function calculateDays(startDate, endDate) {
   return Math.max(1, days || 1);
 }
 
+function loadRazorpayCheckout() {
+  if (window.Razorpay) return Promise.resolve();
+
+  return new Promise((resolve, reject) => {
+    const script = document.createElement('script');
+    script.src = 'https://checkout.razorpay.com/v1/checkout.js';
+    script.onload = resolve;
+    script.onerror = () => reject(new Error('Could not load Razorpay checkout'));
+    document.body.appendChild(script);
+  });
+}
+
 export default function BookingPage() {
   const { itemId } = useParams();
   const navigate = useNavigate();
@@ -23,6 +35,18 @@ export default function BookingPage() {
   const [endDate, setEndDate] = useState('');
   const [notes, setNotes] = useState('');
   const [pickupMethod, setPickupMethod] = useState('pickup');
+  const [quantity, setQuantity] = useState(1);
+  const [promoCode, setPromoCode] = useState('');
+  const [deliveryFee, setDeliveryFee] = useState(0);
+  const [pickupPincode, setPickupPincode] = useState('');
+  const [deliveryAddress, setDeliveryAddress] = useState({
+    name: '',
+    phone: '+91 ',
+    address: '',
+    pincode: '',
+    city: '',
+    state: ''
+  });
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
@@ -40,8 +64,12 @@ export default function BookingPage() {
           setItem(data.item);
           const tomorrow = new Date(Date.now() + 1000 * 60 * 60 * 24);
           const dayAfter = new Date(Date.now() + 1000 * 60 * 60 * 24 * 2);
-          setStartDate(tomorrow.toISOString().slice(0, 10));
-          setEndDate(dayAfter.toISOString().slice(0, 10));
+          tomorrow.setMinutes(0, 0, 0);
+          tomorrow.setHours(9);
+          dayAfter.setMinutes(0, 0, 0);
+          dayAfter.setHours(18);
+          setStartDate(tomorrow.toISOString().slice(0, 16));
+          setEndDate(dayAfter.toISOString().slice(0, 16));
         }
       } catch (err) {
         if (active) {
@@ -61,10 +89,36 @@ export default function BookingPage() {
     };
   }, [itemId]);
 
+  useEffect(() => {
+    if (pickupMethod !== 'delivery' || !/^\d{6}$/.test(pickupPincode) || !/^\d{6}$/.test(deliveryAddress.pincode)) {
+      setDeliveryFee(0);
+      return undefined;
+    }
+
+    let active = true;
+    apiRequest(
+      `/bookings/delivery/quote?pickupPincode=${pickupPincode}&deliveryPincode=${deliveryAddress.pincode}&quantity=${quantity}&weightKg=2`
+    )
+      .then(data => {
+        if (active) setDeliveryFee(data.serviceable ? data.fee : 0);
+      })
+      .catch(() => {
+        if (active) setDeliveryFee(0);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [pickupMethod, pickupPincode, deliveryAddress.pincode, quantity]);
+
   const days = calculateDays(startDate, endDate);
-  const subtotal = Number(((item?.pricePerDay || 0) * days).toFixed(2));
-  const platformFee = Number(((subtotal * 8) / 100).toFixed(2));
-  const total = subtotal;
+  const subtotal = Number(((item?.pricePerDay || 0) * days * quantity).toFixed(2));
+  const promoRates = { RENT10: 0.10, SAVE15: 0.15, WELCOME20: 0.20 };
+  const promoRate = promoRates[promoCode.trim().toUpperCase()] || 0;
+  const discount = Number((subtotal * promoRate).toFixed(2));
+  const discountedSubtotal = Number((subtotal - discount).toFixed(2));
+  const platformFee = Number(((discountedSubtotal * 8) / 100).toFixed(2));
+  const total = Number((discountedSubtotal + (pickupMethod === 'delivery' ? deliveryFee : 0)).toFixed(2));
 
   async function submitBooking(event) {
     event.preventDefault();
@@ -78,9 +132,22 @@ export default function BookingPage() {
           itemId,
           startDate,
           endDate,
+          quantity,
+          promoCode,
           notes,
           pickupMethod,
-          paymentProvider: 'mock'
+          paymentProvider: 'mock',
+          pickupAddress: pickupMethod === 'delivery'
+            ? {
+                name: item.owner?.name || '',
+                phone: item.owner?.contact?.phone || '',
+                address: item.location?.address || '',
+                pincode: pickupPincode,
+                city: item.location?.city || '',
+                state: item.location?.state || ''
+              }
+            : {},
+          deliveryAddress: pickupMethod === 'delivery' ? deliveryAddress : {}
         }
       });
 
@@ -103,8 +170,50 @@ export default function BookingPage() {
 
         setPaymentResult(confirmed);
         setTimeout(() => navigate('/dashboard'), 1200);
+      } else if (payment.provider === 'razorpay') {
+        await loadRazorpayCheckout();
+        const checkout = new window.Razorpay({
+          key: payment.keyId,
+          amount: payment.amount,
+          currency: payment.currency.toUpperCase(),
+          name: 'Rentify',
+          description: `Rental booking for ${item.title}`,
+          order_id: payment.orderId,
+          prefill: {
+            name: deliveryAddress.name,
+            contact: deliveryAddress.phone
+          },
+          theme: { color: '#1f2937' },
+          handler: async response => {
+            setSaving(true);
+            setError('');
+            try {
+              const confirmed = await apiRequest('/payments/confirm', {
+                method: 'POST',
+                body: {
+                  bookingId: bookingResponse.booking._id,
+                  provider: 'razorpay',
+                  ...response
+                }
+              });
+              setPaymentResult(confirmed);
+              setTimeout(() => navigate('/dashboard'), 1800);
+            } catch (err) {
+              setError(err.message);
+            } finally {
+              setSaving(false);
+            }
+          },
+          modal: {
+            ondismiss: () => setError('Payment was not completed. You can try booking again.')
+          }
+        });
+        checkout.on('payment.failed', response => {
+          setError(response.error?.description || 'Razorpay payment failed. Please try again.');
+        });
+        checkout.open();
       } else {
-        setPaymentResult(payment);
+        throw new Error('Unsupported payment provider');
       }
     } catch (err) {
       setError(err.message);
@@ -117,10 +226,12 @@ export default function BookingPage() {
     () => [
       ['Days', `${days}`],
       ['Subtotal', formatCurrency(subtotal)],
+      ['Promo discount', promoCode.trim() ? (discount ? `-${formatCurrency(discount)}` : 'Invalid code') : formatCurrency(0)],
+      ['Delivery fee', formatCurrency(pickupMethod === 'delivery' ? deliveryFee : 0)],
       ['Platform fee', formatCurrency(platformFee)],
       ['Total', formatCurrency(total)]
     ],
-    [days, subtotal, platformFee, total]
+    [days, subtotal, discount, promoCode, deliveryFee, pickupMethod, platformFee, total]
   );
 
   if (loading) {
@@ -161,7 +272,7 @@ export default function BookingPage() {
               <div className="flex items-center gap-3 rounded-2xl border border-sand bg-mist px-4 py-3">
                 <CalendarDays className="h-5 w-5 text-slate-400" />
                 <input
-                  type="date"
+                  type="datetime-local"
                   required
                   value={startDate}
                   onChange={event => setStartDate(event.target.value)}
@@ -174,13 +285,41 @@ export default function BookingPage() {
               <div className="flex items-center gap-3 rounded-2xl border border-sand bg-mist px-4 py-3">
                 <CalendarDays className="h-5 w-5 text-slate-400" />
                 <input
-                  type="date"
+                  type="datetime-local"
                   required
                   value={endDate}
                   onChange={event => setEndDate(event.target.value)}
                   className="w-full bg-transparent outline-none"
                 />
               </div>
+            </label>
+          </div>
+
+          <div className="grid gap-4 sm:grid-cols-2">
+            <label className="block">
+              <span className="mb-2 block text-sm font-semibold text-slate-700">Quantity</span>
+              <input
+                type="number"
+                min="1"
+                max={item.quantity || 1}
+                required
+                value={quantity}
+                onChange={event =>
+                  setQuantity(
+                    Math.min(item.quantity || 1, Math.max(1, Number(event.target.value || 1)))
+                  )
+                }
+                className="w-full rounded-2xl border border-sand bg-mist px-4 py-3 outline-none"
+              />
+            </label>
+            <label className="block">
+              <span className="mb-2 block text-sm font-semibold text-slate-700">Promo code</span>
+              <input
+                value={promoCode}
+                onChange={event => setPromoCode(event.target.value.toUpperCase())}
+                placeholder="RENT10, SAVE15, WELCOME20"
+                className="w-full rounded-2xl border border-sand bg-mist px-4 py-3 outline-none"
+              />
             </label>
           </div>
 
@@ -213,7 +352,91 @@ export default function BookingPage() {
             </label>
           </div>
 
-          <div className="grid gap-3 sm:grid-cols-4">
+          {pickupMethod === 'delivery' ? (
+            <div className="grid gap-4 sm:grid-cols-2">
+              <label className="block">
+                <span className="mb-2 block text-sm font-semibold text-slate-700">Owner pickup PIN code</span>
+                <input
+                  value={pickupPincode}
+                  onChange={event => setPickupPincode(event.target.value.replace(/\D/g, '').slice(0, 6))}
+                  placeholder="400050"
+                  inputMode="numeric"
+                  maxLength={6}
+                  required
+                  className="w-full rounded-2xl border border-sand bg-mist px-4 py-3 outline-none"
+                />
+              </label>
+              <label className="block">
+                <span className="mb-2 block text-sm font-semibold text-slate-700">Delivery PIN code</span>
+                <input
+                  value={deliveryAddress.pincode}
+                  onChange={event =>
+                    setDeliveryAddress(current => ({
+                      ...current,
+                      pincode: event.target.value.replace(/\D/g, '').slice(0, 6)
+                    }))
+                  }
+                  placeholder="411001"
+                  inputMode="numeric"
+                  maxLength={6}
+                  required
+                  className="w-full rounded-2xl border border-sand bg-mist px-4 py-3 outline-none"
+                />
+              </label>
+              <label className="block sm:col-span-2">
+                <span className="mb-2 block text-sm font-semibold text-slate-700">Delivery address</span>
+                <textarea
+                  rows={3}
+                  value={deliveryAddress.address}
+                  onChange={event =>
+                    setDeliveryAddress(current => ({ ...current, address: event.target.value }))
+                  }
+                  placeholder="House/building, street, area"
+                  required
+                  className="w-full rounded-2xl border border-sand bg-mist px-4 py-3 outline-none"
+                />
+              </label>
+              <label className="block">
+                <span className="mb-2 block text-sm font-semibold text-slate-700">Recipient name</span>
+                <input
+                  value={deliveryAddress.name}
+                  onChange={event => setDeliveryAddress(current => ({ ...current, name: event.target.value }))}
+                  required
+                  className="w-full rounded-2xl border border-sand bg-mist px-4 py-3 outline-none"
+                />
+              </label>
+              <label className="block">
+                <span className="mb-2 block text-sm font-semibold text-slate-700">Recipient mobile</span>
+                <input
+                  value={deliveryAddress.phone}
+                  onChange={event => setDeliveryAddress(current => ({ ...current, phone: event.target.value }))}
+                  placeholder="+91 98765 43210"
+                  required
+                  className="w-full rounded-2xl border border-sand bg-mist px-4 py-3 outline-none"
+                />
+              </label>
+              <label className="block">
+                <span className="mb-2 block text-sm font-semibold text-slate-700">City</span>
+                <input
+                  value={deliveryAddress.city}
+                  onChange={event => setDeliveryAddress(current => ({ ...current, city: event.target.value }))}
+                  required
+                  className="w-full rounded-2xl border border-sand bg-mist px-4 py-3 outline-none"
+                />
+              </label>
+              <label className="block">
+                <span className="mb-2 block text-sm font-semibold text-slate-700">State</span>
+                <input
+                  value={deliveryAddress.state}
+                  onChange={event => setDeliveryAddress(current => ({ ...current, state: event.target.value }))}
+                  required
+                  className="w-full rounded-2xl border border-sand bg-mist px-4 py-3 outline-none"
+                />
+              </label>
+            </div>
+          ) : null}
+
+          <div className="grid gap-3 sm:grid-cols-3 xl:grid-cols-6">
             {summaryCards.map(([label, value]) => (
               <div key={label} className="rounded-2xl bg-mist px-4 py-3">
                 <div className="text-xs uppercase tracking-[0.2em] text-slate-500">{label}</div>
@@ -228,16 +451,17 @@ export default function BookingPage() {
             </div>
           ) : null}
 
-          {paymentResult?.provider === 'stripe' ? (
-            <div className="rounded-2xl border border-brand-100 bg-brand-50 px-4 py-3 text-sm text-brand-700">
-              Stripe payment intent created. Wire the returned client secret into Stripe Elements for a
-              fully hosted card flow.
-            </div>
-          ) : null}
-
           {paymentResult?.booking?.paymentStatus === 'paid' ? (
             <div className="rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-700">
               Booking confirmed and payment captured successfully.
+              {paymentResult.booking.shipment?.awb ? (
+                <div className="mt-2 font-semibold">
+                  Delivery AWB: {paymentResult.booking.shipment.awb}
+                  {paymentResult.booking.shipment.trackingUrl ? (
+                    <> · <a className="underline" href={paymentResult.booking.shipment.trackingUrl} target="_blank" rel="noreferrer">Track delivery</a></>
+                  ) : null}
+                </div>
+              ) : null}
             </div>
           ) : null}
 

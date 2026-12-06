@@ -7,6 +7,11 @@ import { AppError } from '../utils/errors.js';
 import { calculateBookingDays, isRangeOverlapping, parseDate } from '../utils/dates.js';
 import { createNotification } from '../utils/notifications.js';
 import { toNumber } from '../utils/format.js';
+import {
+  calculateDeliveryFee,
+  checkDeliveryServiceability,
+  getDelhiveryTracking
+} from '../services/deliveryService.js';
 
 function bookingAccessFilter(user, booking) {
   return (
@@ -16,7 +21,7 @@ function bookingAccessFilter(user, booking) {
   );
 }
 
-async function ensureItemBookable(item, startDate, endDate) {
+async function ensureItemBookable(item, startDate, endDate, quantity) {
   if (!item || item.status !== 'approved') {
     throw new AppError('Item is not available for booking', 400);
   }
@@ -29,6 +34,21 @@ async function ensureItemBookable(item, startDate, endDate) {
     throw new AppError('Selected dates are after the item availability window', 400);
   }
 
+  const startTime = item.availability?.startTime;
+  const endTime = item.availability?.endTime;
+  if (startTime && endTime) {
+    const [startHour, startMinute] = startTime.split(':').map(Number);
+    const [endHour, endMinute] = endTime.split(':').map(Number);
+    const bookingStartMinutes = startDate.getHours() * 60 + startDate.getMinutes();
+    const bookingEndMinutes = endDate.getHours() * 60 + endDate.getMinutes();
+    if (
+      bookingStartMinutes < startHour * 60 + startMinute ||
+      bookingEndMinutes > endHour * 60 + endMinute
+    ) {
+      throw new AppError(`Booking time must be between ${startTime} and ${endTime}`, 400);
+    }
+  }
+
   const blocked = Array.isArray(item.blockedDates)
     ? item.blockedDates.some(range =>
         isRangeOverlapping(startDate, endDate, new Date(range.startDate), new Date(range.endDate))
@@ -39,16 +59,39 @@ async function ensureItemBookable(item, startDate, endDate) {
     throw new AppError('The item is blocked for one or more requested dates', 409);
   }
 
-  const overlap = await Booking.findOne({
+  const overlaps = await Booking.find({
     item: item._id,
     status: { $in: ['pending', 'confirmed', 'active'] },
     startDate: { $lte: endDate },
     endDate: { $gte: startDate }
-  });
+  }).select('quantity');
 
-  if (overlap) {
-    throw new AppError('The item is already booked for the selected dates', 409);
+  const bookedQuantity = overlaps.reduce((sum, booking) => sum + Number(booking.quantity || 1), 0);
+  const availableQuantity = Math.max(0, Number(item.quantity || 1) - bookedQuantity);
+  if (quantity > availableQuantity) {
+    throw new AppError(
+      availableQuantity === 0
+        ? 'The item is fully booked for the selected dates'
+        : `Only ${availableQuantity} item(s) available for the selected dates`,
+      409
+    );
   }
+}
+
+function applyPromoCode(code, subtotal) {
+  const promoRates = {
+    RENT10: 0.10,
+    SAVE15: 0.15,
+    WELCOME20: 0.20
+  };
+  const normalizedCode = String(code || '').trim().toUpperCase();
+  const rate = promoRates[normalizedCode] || 0;
+  const discountAmount = rate ? Number((subtotal * rate).toFixed(2)) : 0;
+  return {
+    promoCode: rate ? normalizedCode : '',
+    discountAmount,
+    discountedSubtotal: Number((subtotal - discountAmount).toFixed(2))
+  };
 }
 
 function serializeBooking(booking) {
@@ -56,8 +99,54 @@ function serializeBooking(booking) {
   return doc;
 }
 
+export const getDeliveryQuote = asyncHandler(async (req, res) => {
+  const { pickupPincode, deliveryPincode, quantity = 1, weightKg = 1 } = req.query;
+  const serviceability = await checkDeliveryServiceability(pickupPincode, deliveryPincode);
+  if (!serviceability.serviceable) {
+    return res.json({
+      ...serviceability,
+      fee: 0,
+      estimatedDays: null
+    });
+  }
+
+  res.json({
+    ...serviceability,
+    fee: calculateDeliveryFee(quantity, weightKg),
+    estimatedDays: env.delhiveryToken ? '2-5 business days' : '1-3 demo business days'
+  });
+});
+
+export const getDeliveryTracking = asyncHandler(async (req, res) => {
+  const booking = await Booking.findById(req.params.id);
+  if (!booking || !bookingAccessFilter(req.user, booking)) {
+    throw new AppError('Booking not found', 404);
+  }
+  if (!booking.shipment?.awb) {
+    throw new AppError('Shipment has not been created yet', 400);
+  }
+
+  const tracking = await getDelhiveryTracking(booking.shipment.awb);
+  if (tracking.status) {
+    booking.shipment.status = tracking.status;
+    await booking.save();
+  }
+  res.json({ tracking });
+});
+
 export const createBooking = asyncHandler(async (req, res) => {
-  const { itemId, startDate, endDate, notes = '', pickupMethod = 'pickup', paymentProvider = 'mock' } = req.body;
+  const {
+    itemId,
+    startDate,
+    endDate,
+    quantity = 1,
+    promoCode = '',
+    notes = '',
+    pickupMethod = 'pickup',
+    paymentProvider = 'mock',
+    pickupAddress = {},
+    deliveryAddress = {}
+  } = req.body;
 
   if (!itemId || !startDate || !endDate) {
     throw new AppError('Item, start date, and end date are required', 400);
@@ -74,12 +163,23 @@ export const createBooking = asyncHandler(async (req, res) => {
     throw new AppError('Please provide a valid booking date range', 400);
   }
 
-  await ensureItemBookable(item, start, end);
+  const requestedQuantity = Math.max(1, toNumber(quantity, 1));
+  await ensureItemBookable(item, start, end, requestedQuantity);
 
   const days = calculateBookingDays(start, end);
-  const subtotal = Number((days * item.pricePerDay).toFixed(2));
-  const platformFee = Number(((subtotal * env.platformFeePercent) / 100).toFixed(2));
-  const ownerPayout = Number((subtotal - platformFee).toFixed(2));
+  const subtotal = Number((days * item.pricePerDay * requestedQuantity).toFixed(2));
+  const promo = applyPromoCode(promoCode, subtotal);
+  const platformFee = Number(((promo.discountedSubtotal * env.platformFeePercent) / 100).toFixed(2));
+  const ownerPayout = Number((promo.discountedSubtotal - platformFee).toFixed(2));
+  let deliveryFee = 0;
+
+  if (pickupMethod === 'delivery') {
+    if (!pickupAddress.pincode || !deliveryAddress.pincode) {
+      throw new AppError('Pickup and delivery PIN codes are required', 400);
+    }
+    await checkDeliveryServiceability(pickupAddress.pincode, deliveryAddress.pincode);
+    deliveryFee = calculateDeliveryFee(requestedQuantity);
+  }
 
   const booking = await Booking.create({
     item: item._id,
@@ -88,13 +188,19 @@ export const createBooking = asyncHandler(async (req, res) => {
     startDate: start,
     endDate: end,
     days,
+    quantity: requestedQuantity,
     subtotal,
+    discountAmount: promo.discountAmount,
+    promoCode: promo.promoCode,
+    deliveryFee,
     platformFee,
     ownerPayout,
-    total: subtotal,
+    total: Number((promo.discountedSubtotal + deliveryFee).toFixed(2)),
     notes,
     pickupMethod,
     paymentProvider,
+    pickupAddress,
+    deliveryAddress,
     status: 'pending',
     paymentStatus: 'pending'
   });

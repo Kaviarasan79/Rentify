@@ -25,11 +25,17 @@ export function normalizeLocation(input = {}) {
   return {
     city: input.city || '',
     state: input.state || '',
-    country: input.country || '',
+    country: 'India',
     address: input.address || '',
-    lat: input.lat === '' || input.lat == null ? null : toNumber(input.lat, null),
-    lng: input.lng === '' || input.lng == null ? null : toNumber(input.lng, null)
+    landmark: input.landmark || ''
   };
+}
+
+export function normalizeIndianPhone(value = '') {
+  const digits = String(value).replace(/\D/g, '');
+  if (!digits) return '';
+  const nationalNumber = digits.startsWith('91') ? digits.slice(2) : digits;
+  return `+91 ${nationalNumber}`;
 }
 
 export function normalizeImages(files = [], existingImages = []) {
@@ -97,8 +103,8 @@ export function applyProfileUpdates(user, payload = {}) {
 
   if (payload.contact) {
     user.contact = {
-      phone: payload.contact.phone || '',
-      whatsapp: payload.contact.whatsapp || ''
+      phone: normalizeIndianPhone(payload.contact.phone),
+      whatsapp: normalizeIndianPhone(payload.contact.whatsapp)
     };
   }
 }

@@ -389,6 +389,10 @@ export default function ItemDetailsPage() {
                 <span className="font-semibold text-ink">{item.category}</span>
               </div>
               <div className="flex items-center justify-between rounded-2xl bg-mist px-4 py-3">
+                <span>Available quantity</span>
+                <span className="font-semibold text-ink">{item.quantity || 1}</span>
+              </div>
+              <div className="flex items-center justify-between rounded-2xl bg-mist px-4 py-3">
                 <span>Listings window</span>
                 <span className="font-semibold text-ink">{item.status}</span>
               </div>

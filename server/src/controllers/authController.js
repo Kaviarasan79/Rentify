@@ -5,7 +5,7 @@ import { generateToken } from '../utils/token.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
 import { AppError } from '../utils/errors.js';
 import { publicUser } from '../utils/publicUser.js';
-import { applyProfileUpdates, normalizeLocation } from '../utils/format.js';
+import { applyProfileUpdates, normalizeIndianPhone, normalizeLocation } from '../utils/format.js';
 
 function buildSessionResponse(user) {
   const token = generateToken(user);
@@ -16,7 +16,7 @@ function buildSessionResponse(user) {
 }
 
 export const register = asyncHandler(async (req, res) => {
-  const { name, email, password } = req.body;
+  const { name, email, password, location, contact } = req.body;
 
   if (!name || !email || !password) {
     throw new AppError('Name, email, and password are required', 400);
@@ -30,7 +30,12 @@ export const register = asyncHandler(async (req, res) => {
   const user = await User.create({
     name: name.trim(),
     email: email.toLowerCase().trim(),
-    passwordHash: password
+    passwordHash: password,
+    location: normalizeLocation(location),
+    contact: {
+      phone: normalizeIndianPhone(contact?.phone),
+      whatsapp: normalizeIndianPhone(contact?.whatsapp || contact?.phone)
+    }
   });
 
   res.status(201).json(buildSessionResponse(user));

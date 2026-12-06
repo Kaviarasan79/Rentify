@@ -20,54 +20,51 @@ async function main() {
     role: 'admin',
     bio: 'Platform administrator',
     location: {
-      city: 'San Francisco',
-      state: 'CA',
-      country: 'USA',
-      address: 'Market Street',
-      lat: 37.7749,
-      lng: -122.4194
+      city: 'Bengaluru',
+      state: 'Karnataka',
+      country: 'India',
+      address: 'MG Road',
+      landmark: 'Near MG Road Metro Station'
     },
     contact: {
-      phone: '+1 415 555 0100',
-      whatsapp: '+1 415 555 0100'
+      phone: '+91 98765 43210',
+      whatsapp: '+91 98765 43210'
     }
   });
 
   const owner = await User.create({
-    name: 'Maya Chen',
+    name: 'Aisha Sharma',
     email: 'maya@rentify.app',
     passwordHash: 'Rentify123!',
     bio: 'I keep my garage full of useful gear and like lending things instead of buying duplicates.',
     location: {
-      city: 'San Francisco',
-      state: 'CA',
-      country: 'USA',
-      address: 'Mission District',
-      lat: 37.7599,
-      lng: -122.4148
+      city: 'Mumbai',
+      state: 'Maharashtra',
+      country: 'India',
+      address: 'Bandra West',
+      landmark: 'Near Bandra railway station'
     },
     contact: {
-      phone: '+1 415 555 0199',
-      whatsapp: '+1 415 555 0199'
+      phone: '+91 98765 43211',
+      whatsapp: '+91 98765 43211'
     }
   });
 
   const renter = await User.create({
-    name: 'Jordan Lee',
+    name: 'Arjun Patel',
     email: 'jordan@rentify.app',
     passwordHash: 'Rentify123!',
     bio: 'Weekend DIY fan who prefers renting tools for one-off projects.',
     location: {
-      city: 'Oakland',
-      state: 'CA',
-      country: 'USA',
-      address: 'Downtown Oakland',
-      lat: 37.8044,
-      lng: -122.2712
+      city: 'Pune',
+      state: 'Maharashtra',
+      country: 'India',
+      address: 'Koregaon Park',
+      landmark: 'Near Koregaon Park Plaza'
     },
     contact: {
-      phone: '+1 510 555 0123',
-      whatsapp: '+1 510 555 0123'
+      phone: '+91 98765 43212',
+      whatsapp: '+91 98765 43212'
     }
   });
 
@@ -79,6 +76,8 @@ async function main() {
       category: 'Tools',
       pricePerDay: 18,
       deposit: 75,
+      quantity: 2,
+      quantity: 1,
       condition: 'Like New',
       status: 'approved',
       isFeatured: true,
@@ -86,16 +85,17 @@ async function main() {
         { url: 'https://images.unsplash.com/photo-1530124566582-a618bc2615dc?auto=format&fit=crop&w=1200&q=80', publicId: 'seed-drill', caption: 'Cordless drill kit' }
       ],
       location: {
-        city: 'San Francisco',
-        state: 'CA',
-        country: 'USA',
-        address: 'Mission District',
-        lat: 37.7599,
-        lng: -122.4148
+        city: 'Mumbai',
+        state: 'Maharashtra',
+        country: 'India',
+        address: 'Bandra West',
+        landmark: 'Near Bandra railway station'
       },
       availability: {
         startDate: new Date(),
-        endDate: new Date(Date.now() + 1000 * 60 * 60 * 24 * 90)
+        endDate: new Date(Date.now() + 1000 * 60 * 60 * 24 * 90),
+        startTime: '09:00',
+        endTime: '18:00'
       },
       tags: ['DIY', 'home repair', 'tool']
     },
@@ -106,6 +106,7 @@ async function main() {
       category: 'Electronics',
       pricePerDay: 35,
       deposit: 120,
+      quantity: 1,
       condition: 'Excellent',
       status: 'approved',
       isFeatured: true,
@@ -113,16 +114,17 @@ async function main() {
         { url: 'https://images.unsplash.com/photo-1497215842964-222b430dc094?auto=format&fit=crop&w=1200&q=80', publicId: 'seed-projector', caption: 'Portable projector' }
       ],
       location: {
-        city: 'San Francisco',
-        state: 'CA',
-        country: 'USA',
-        address: 'SoMa',
-        lat: 37.781,
-        lng: -122.404
+        city: 'Mumbai',
+        state: 'Maharashtra',
+        country: 'India',
+        address: 'Lower Parel',
+        landmark: 'Near Lower Parel metro station'
       },
       availability: {
         startDate: new Date(),
-        endDate: new Date(Date.now() + 1000 * 60 * 60 * 24 * 120)
+        endDate: new Date(Date.now() + 1000 * 60 * 60 * 24 * 120),
+        startTime: '09:00',
+        endTime: '18:00'
       },
       tags: ['movie night', 'presentation', 'tv']
     },
@@ -133,22 +135,24 @@ async function main() {
       category: 'Kitchen',
       pricePerDay: 22,
       deposit: 90,
+      quantity: 1,
       condition: 'Good',
       status: 'approved',
       images: [
         { url: 'https://images.unsplash.com/photo-1556910103-1c02745aae4d?auto=format&fit=crop&w=1200&q=80', publicId: 'seed-mixer', caption: 'Stand mixer' }
       ],
       location: {
-        city: 'San Francisco',
-        state: 'CA',
-        country: 'USA',
-        address: 'Noe Valley',
-        lat: 37.7516,
-        lng: -122.4337
+        city: 'Mumbai',
+        state: 'Maharashtra',
+        country: 'India',
+        address: 'Juhu',
+        landmark: 'Near Juhu Beach'
       },
       availability: {
         startDate: new Date(),
-        endDate: new Date(Date.now() + 1000 * 60 * 60 * 24 * 60)
+        endDate: new Date(Date.now() + 1000 * 60 * 60 * 24 * 60),
+        startTime: '09:00',
+        endTime: '18:00'
       },
       tags: ['baking', 'kitchen', 'appliance']
     },
@@ -159,22 +163,24 @@ async function main() {
       category: 'Furniture',
       pricePerDay: 15,
       deposit: 60,
+      quantity: 3,
       condition: 'Good',
       status: 'approved',
       images: [
         { url: 'https://images.unsplash.com/photo-1505693416388-ac5ce068fe85?auto=format&fit=crop&w=1200&q=80', publicId: 'seed-table', caption: 'Work table' }
       ],
       location: {
-        city: 'Oakland',
-        state: 'CA',
-        country: 'USA',
-        address: 'Temescal',
-        lat: 37.8367,
-        lng: -122.2666
+        city: 'Pune',
+        state: 'Maharashtra',
+        country: 'India',
+        address: 'Koregaon Park',
+        landmark: 'Near Koregaon Park Plaza'
       },
       availability: {
         startDate: new Date(),
-        endDate: new Date(Date.now() + 1000 * 60 * 60 * 24 * 45)
+        endDate: new Date(Date.now() + 1000 * 60 * 60 * 24 * 45),
+        startTime: '09:00',
+        endTime: '18:00'
       },
       tags: ['office', 'event', 'table']
     }

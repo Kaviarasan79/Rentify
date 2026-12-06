@@ -8,14 +8,14 @@ const transactionSchema = new mongoose.Schema(
     amount: { type: Number, required: true, min: 0 },
     platformFee: { type: Number, required: true, min: 0 },
     ownerPayout: { type: Number, required: true, min: 0 },
-    provider: { type: String, enum: ['stripe', 'mock'], default: 'mock' },
+    provider: { type: String, enum: ['razorpay', 'mock'], default: 'mock' },
     status: {
       type: String,
       enum: ['initiated', 'succeeded', 'failed', 'refunded'],
       default: 'initiated'
     },
     providerRef: { type: String, default: '' },
-    currency: { type: String, default: 'usd' }
+    currency: { type: String, default: 'INR' }
   },
   { timestamps: true }
 );

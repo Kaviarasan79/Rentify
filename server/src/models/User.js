@@ -5,10 +5,9 @@ const locationSchema = new mongoose.Schema(
   {
     city: { type: String, default: '' },
     state: { type: String, default: '' },
-    country: { type: String, default: '' },
+    country: { type: String, default: 'India' },
     address: { type: String, default: '' },
-    lat: { type: Number, default: null },
-    lng: { type: Number, default: null }
+    landmark: { type: String, default: '' }
   },
   { _id: false }
 );

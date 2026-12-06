@@ -13,10 +13,9 @@ const locationSchema = new mongoose.Schema(
   {
     city: { type: String, default: '' },
     state: { type: String, default: '' },
-    country: { type: String, default: '' },
+    country: { type: String, default: 'India' },
     address: { type: String, default: '' },
-    lat: { type: Number, default: null },
-    lng: { type: Number, default: null }
+    landmark: { type: String, default: '' }
   },
   { _id: false }
 );
@@ -24,7 +23,9 @@ const locationSchema = new mongoose.Schema(
 const availabilitySchema = new mongoose.Schema(
   {
     startDate: { type: Date, default: null },
-    endDate: { type: Date, default: null }
+    endDate: { type: Date, default: null },
+    startTime: { type: String, default: '' },
+    endTime: { type: String, default: '' }
   },
   { _id: false }
 );
@@ -45,6 +46,7 @@ const itemSchema = new mongoose.Schema(
     category: { type: String, required: true, trim: true },
     pricePerDay: { type: Number, required: true, min: 0 },
     deposit: { type: Number, default: 0, min: 0 },
+    quantity: { type: Number, default: 1, min: 1 },
     condition: { type: String, default: 'Good' },
     status: {
       type: String,
