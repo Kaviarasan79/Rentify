@@ -1,0 +1,19 @@
+services:
+  - type: web
+    name: rentify-api
+    runtime: node
+    plan: free
+    buildCommand: npm ci
+    startCommand: npm run start --workspace server
+    healthCheckPath: /api/health
+    envVars:
+      - key: MONGODB_URI
+        sync: false
+      - key: JWT_SECRET
+        generateValue: true
+      - key: CLIENT_URL
+        sync: false
+      - key: AUTO_APPROVE_LISTINGS
+        value: "false"
+      - key: PLATFORM_FEE_PERCENT
+        value: "8"

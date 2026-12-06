@@ -27,6 +27,45 @@ rentify/
   docs/          Schema and API notes
 ```
 
+## Deploy
+
+The frontend is hosted on Netlify and the Express/Socket.IO API on Render. MongoDB
+must be hosted separately, for example with MongoDB Atlas.
+
+### Backend (Render)
+
+1. Create a MongoDB Atlas database and database user. Configure Atlas network access
+   for the Render service.
+2. In Render, create a Blueprint from this repository and use `render.yaml`. Set
+   `MONGODB_URI` to the Atlas connection string and set `CLIENT_URL` to the Netlify
+   site origin (for example, `https://your-site.netlify.app`). Render generates
+   `JWT_SECRET` for the service.
+3. Confirm the service is healthy at `/api/health`.
+
+The free Render service uses an ephemeral filesystem. Uploaded listing images are
+stored under `server/uploads`, so they may be lost when the service restarts or
+redeploys. Use persistent storage or move uploads to a cloud object-storage provider
+before relying on production uploads.
+
+### Frontend (Netlify Git deployment)
+
+In Netlify, import the `Kaviarasan79/Rentify` GitHub repository and select the
+`main` branch, or link the repository to an existing site. Netlify reads the build
+command and publish directory from `netlify.toml`.
+
+After the Render API is available, add these values under the Netlify site's
+environment variables, then trigger a new deploy:
+
+```text
+VITE_API_URL=https://your-api.onrender.com/api
+VITE_SOCKET_URL=https://your-api.onrender.com
+```
+
+Set Render's `CLIENT_URL` to the Netlify site origin. Add Razorpay and Delhivery
+credentials to Render only when ready to enable those integrations; never put
+server secrets in Netlify or the frontend. Without the Render API, the frontend
+can load but listings and other data-backed features will not work.
+
 ## Run locally
 
 1. Install dependencies at the repo root:
